@@ -13,3 +13,5 @@ game_events.jsonl
 
 #MacOS
 .DS_Store
+highscores.json
+
