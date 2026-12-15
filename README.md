@@ -1,60 +1,60 @@
 # Asteroids
 
-> A small, keyboard-controlled arcade game built with Python and Pygame.
+> A Neon Arcade Vector edition of the classic arcade shooter, built with Python and Pygame.
 
-Pilot a triangular spaceship through an endless field of incoming asteroids. Rotate
-and thrust around the screen, fire shots, split larger asteroids into smaller ones,
-and avoid collisions for as long as possible.
+Pilot a glowing cyan vector starfighter through escalating waves of jagged rotating
+asteroids. Chain rapid kills for combo multipliers, collect tactical power-ups,
+synthesized retro sound effects, and climb the persistent Top-5 high score leaderboard.
 
 ## Features
 
-- Player ship with rotation and forward/reverse movement
-- Keyboard-controlled shooting with a short firing cooldown
-- Asteroids that spawn from the edges of the screen
-- Constant-velocity asteroid movement
-- Larger asteroids split into two faster, smaller asteroids when shot
-- Circle-based collision detection for the player, asteroids, and shots
-- Game-over handling with event and state logging in JSON Lines format
-- Sprite groups for coordinated updates and rendering
+- **Neon Arcade Vector visuals:** 3-layer parallax starfield, glowing vector ship with
+  flickering dual-layer thruster flame, jagged rotating asteroids, particle sparks,
+  shard debris, expanding shockwaves, rising score popups, and camera screen shake.
+- **Smooth arcade physics & weapons:** velocity-based thrust/reverse with
+  frame-rate-independent exponential drag, toroidal screen wrapping with seamless
+  edge-mirror rendering, fair shrunk player hitbox (`0.78x`), and nose-tip lasers
+  with forward velocity inheritance.
+- **Power-ups:**
+  - **Shield** — absorbs a single asteroid hit with a shatter burst and grace invulnerability.
+  - **Rapid Fire** — halves firing cooldown for 8 seconds.
+  - **Spread Shot** — fires a 3-way laser fan (`-14°`, `0°`, `+14°`) for 8 seconds.
+- **Wave progression & combo scoring:** clearing waves awards escalating bonuses and
+  spawns faster, larger waves safely away from the player; rapid hits build up to a
+  `x5` score multiplier, with an extra life (`1-UP`) every `10,000` points (up to `5` lives).
+- **Synthesized retro SFX:** pure-Python 16-bit mono PCM arcade audio (`sound.py`) with
+  zero external asset dependencies and instant mute toggling (`M`).
+- **Full game flow & persistent leaderboard:** live Title Screen, Pause Menu, Game Over
+  stats & highlighted Top-5 leaderboard persisted to `highscores.json`.
+- **Opt-in JSONL telemetry:** pass `--log` to record `game_state.jsonl` and
+  `game_events.jsonl`.
 
 ## Tech stack
 
 | Technology | Purpose |
 | --- | --- |
 | Python 3.13+ | Application language |
-| [Pygame](https://www.pygame.org/) 2.6.1 | Window management, input, timing, drawing, and sprites |
-| `pygame.sprite.Group` | Update and render lifecycle management |
+| [Pygame](https://www.pygame.org/) 2.6.1 | Window management, input, timing, drawing, sprites, and PCM audio |
+| `pygame.sprite.Group` | Update and collision group management |
 | `pygame.Vector2` | Position, velocity, rotation, and collision math |
 | `uv` or `pip` | Dependency and virtual-environment management |
-
-## How the game works
-
-The game uses a simple frame-based loop:
-
-1. Pygame processes window events.
-2. Every object in the `updatable` group receives the current frame delta time
-   (`dt`).
-3. The player, asteroids, and shots update their positions or rotation.
-4. Collision checks run:
-   - Player + asteroid: logs `player_hit`, prints **Game over!**, and exits.
-   - Shot + asteroid: logs `asteroid_shot`, removes the shot, and splits the asteroid.
-5. Every object in the `drawable` group is rendered.
-
-The player and all circular game objects share the `CircleShape` base class.
-Collision detection compares the distance between two centers with the sum of
-their radii. Asteroids larger than the minimum radius split into two smaller
-asteroids with diverging, slightly faster velocities.
 
 ## Controls
 
 | Key | Action |
 | --- | --- |
-| `W` | Move forward |
-| `S` | Move backward |
-| `A` | Rotate left |
-| `D` | Rotate right |
-| `Space` | Fire |
-| Close window | Quit |
+| `W` / `Up` | Forward thrust |
+| `S` / `Down` | Reverse thrust |
+| `A` / `Left` | Rotate left |
+| `D` / `Right` | Rotate right |
+| `Space` | Fire / Start run (on Title or Game Over) |
+| `Enter` | Start / Restart run (on Title or Game Over) |
+| `P` / `Esc` | Pause / Resume (or return to Title on Game Over) |
+| `R` | Restart run (when Paused or on Game Over) |
+| `T` | Return to Title Screen (when Paused or on Game Over) |
+| `M` | Toggle audio mute (any state) |
+| `F11` | Toggle fullscreen |
+| `Q` / Close window | Quit |
 
 ## Requirements
 
@@ -62,13 +62,9 @@ asteroids with diverging, slightly faster velocities.
 - A desktop environment capable of opening a Pygame window
 - Internet access the first time dependencies are installed
 
-## Run on another computer
+## Run the game
 
 ### Option A: Using `uv` (recommended)
-
-Install `uv` by following the instructions in the
-[uv documentation](https://docs.astral.sh/uv/getting-started/installation/).
-Then clone the project and run:
 
 ```bash
 git clone https://github.com/ridwanaryn/Asteroids.git
@@ -77,13 +73,13 @@ uv sync
 uv run python main.py
 ```
 
-`uv sync` creates or updates the project environment and installs the exact
-Pygame version declared in `pyproject.toml`.
+Pass `--log` to enable JSONL state and event logging:
+
+```bash
+uv run python main.py --log
+```
 
 ### Option B: Using Python and `pip`
-
-Clone the project, create a virtual environment, install the dependency, and
-start the game:
 
 ```bash
 git clone https://github.com/ridwanaryn/Asteroids.git
@@ -98,47 +94,40 @@ python -m pip install pygame==2.6.1
 python main.py
 ```
 
-On Windows, use the `py` launcher instead of `python3` if that is how Python is
-installed:
+## Running tests
 
-```powershell
-py -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install pygame==2.6.1
-python main.py
+Run the full headless `unittest` suite:
+
+```bash
+SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy uv run python -m unittest discover -s tests -v
 ```
 
 ## Project structure
 
 ```text
 .
-├── main.py          # Pygame initialization and main game loop
-├── player.py        # Player movement, rotation, shooting, and rendering
-├── asteroid.py      # Asteroid movement, rendering, and splitting
-├── asteroidfield.py # Timed asteroid spawning from screen edges
-├── shot.py          # Projectile movement and rendering
-├── circleshape.py   # Shared sprite and collision behavior
-├── constants.py     # Gameplay and screen configuration
-└── logger.py        # JSONL state and event logging
+├── main.py          # CLI argument parsing (--log), Pygame setup, and main loop
+├── game.py          # Game state machine, collisions, scoring, waves, and rendering
+├── constants.py     # Consolidated Neon Arcade Vector palette and gameplay constants
+├── circleshape.py   # Shared sprite base class, fair hitboxes, and toroidal wrapping
+├── player.py        # Player physics, weapons, power-up timers, and vector rendering
+├── shot.py          # Glowing laser bolt projectiles with lifetime expiration
+├── asteroid.py      # Jagged rotating asteroids, scoring, and splitting
+├── asteroidfield.py # Wave spawner with safe player distance and background fields
+├── powerup.py       # Collectible Shield, Rapid Fire, and Spread Shot pickups
+├── effects.py       # Parallax Starfield, ParticleSystem, FloatingTextManager, ScreenShake
+├── sound.py         # Pure-Python 16-bit PCM retro arcade sound synthesizer
+├── ui.py            # Neon HUD, Title Screen, Pause Modal, and Game Over Leaderboard UI
+├── highscores.py    # Persistent Top-5 JSON high score manager
+├── logger.py        # Opt-in JSONL state and event logging
+└── tests/           # Headless unit and integration tests across all 7 modules
 ```
 
-## Runtime logs
+## Runtime files
 
-The game may generate these local files while running:
-
-- `game_state.jsonl` — periodic snapshots of screen and sprite state
-- `game_events.jsonl` — gameplay events such as shots and collisions
-
-They are intentionally ignored by Git and can be deleted safely between runs.
-
-## Troubleshooting
-
-- **`pygame` cannot be imported:** activate the virtual environment or run the
-  command through `uv run`.
-- **The window does not open:** run the game in a graphical desktop session;
-  headless environments need a configured SDL video driver.
-- **Controls feel too fast or slow:** adjust the player and asteroid constants in
-  `constants.py`.
+- `highscores.json` — persistent Top-5 high scores (ignored by Git)
+- `game_state.jsonl` — periodic snapshots when `--log` is enabled (ignored by Git)
+- `game_events.jsonl` — gameplay events when `--log` is enabled (ignored by Git)
 
 ## License
 
